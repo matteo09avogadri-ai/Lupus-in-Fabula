@@ -180,6 +180,43 @@
       animation: flickerFlame 0.7s ease-in-out infinite;
     }
 
+  
+    /* Night Action Result Cards (Sangue, Scudo, Veggente, Disonesta) */
+    .action-modal-wolf {
+      background: linear-gradient(180deg, #2b0909 0%, #5c0c0c 55%, #8b0000 100%);
+      border: 2px solid #ef4444;
+      box-shadow: 0 0 35px rgba(220, 38, 38, 0.7), inset 0 0 25px rgba(0, 0, 0, 0.6);
+      position: relative;
+      overflow: hidden;
+      animation: burnCard 0.45s ease-out forwards;
+    }
+    .blood-drip {
+      position: absolute;
+      top: 0;
+      width: 10px;
+      background: linear-gradient(180deg, #dc2626 0%, #7f1d1d 100%);
+      border-radius: 0 0 10px 10px;
+      opacity: 0.85;
+    }
+    .action-modal-protector {
+      background: linear-gradient(180deg, #082f49 0%, #0369a1 60%, #0284c7 100%);
+      border: 2px solid #38bdf8;
+      box-shadow: 0 0 35px rgba(56, 189, 248, 0.65);
+      animation: popIn 0.4s ease-out forwards;
+    }
+    .action-modal-seer {
+      background: linear-gradient(180deg, #1e1b4b 0%, #3730a3 60%, #4f46e5 100%);
+      border: 2px solid #818cf8;
+      box-shadow: 0 0 35px rgba(129, 140, 248, 0.65);
+      animation: popIn 0.4s ease-out forwards;
+    }
+    .action-modal-disonesta {
+      background: linear-gradient(180deg, #2e1065 0%, #6b21a8 60%, #9333ea 100%);
+      border: 2px solid #c084fc;
+      box-shadow: 0 0 35px rgba(192, 132, 252, 0.65);
+      animation: popIn 0.4s ease-out forwards;
+    }
+
   </style>
 </head>
 <body>
@@ -332,6 +369,27 @@
         </div>
       </section>
     </main>
+  </div>
+
+  <!-- MODAL AVVISO AZIONE NOTTURNA (LUPI, PROTETTORE, VEGGENTE, DISONESTA) -->
+  <div id="action-alert-modal" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div id="action-alert-card" class="text-white rounded-3xl p-7 max-w-sm w-full text-center space-y-4">
+      <div id="action-alert-drips" class="hidden">
+        <div class="blood-drip" style="left: 12%; height: 28px;"></div>
+        <div class="blood-drip" style="left: 28%; height: 42px;"></div>
+        <div class="blood-drip" style="left: 65%; height: 34px;"></div>
+        <div class="blood-drip" style="left: 84%; height: 48px;"></div>
+      </div>
+      <div id="action-alert-icon" class="text-6xl">🩸</div>
+      <div class="space-y-1.5">
+        <h3 id="action-alert-title" class="text-2xl font-extrabold">Titolo</h3>
+        <p id="action-alert-desc" class="text-sm font-medium opacity-95">Descrizione</p>
+        <p id="action-alert-role" class="text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-white/15 inline-block mt-2">Ruolo: ...</p>
+      </div>
+      <button onclick="closeActionAlert()" class="w-full py-3 rounded-2xl bg-white/20 hover:bg-white/30 text-white font-extrabold shadow-lg transition active:scale-95">
+        Continua
+      </button>
+    </div>
   </div>
 
   <!-- MODAL ROGO (ANIMAZIONE FUOCO) -->
@@ -739,10 +797,105 @@
     function wakeCurrentRole() { game.nightAwake = true; renderNightStage(); }
     function nextNightStep() { game.nightStepIndex++; game.nightAwake = false; renderNightStage(); }
 
-    function selectWolfTarget(id) { game.wolfTargetId = id; nextNightStep(); }
-    function selectProtectorTarget(id) { game.protectedId = id; nextNightStep(); }
-    function selectSeerTarget(id) { game.seerChecked = id; renderNightStage(); }
-    function selectDisonestaTarget(id) { game.disonestaResurrectId = id; nextNightStep(); }
+    let actionAlertCallback = null;
+
+    function showActionAlert({ type, icon, title, desc, roleText, onClose }) {
+      const card = document.getElementById('action-alert-card');
+      const drips = document.getElementById('action-alert-drips');
+      card.className = 'text-white rounded-3xl p-7 max-w-sm w-full text-center space-y-4 ';
+      drips.classList.add('hidden');
+
+      if (type === 'wolf') {
+        card.className += 'action-modal-wolf';
+        drips.classList.remove('hidden');
+      } else if (type === 'protector') {
+        card.className += 'action-modal-protector';
+      } else if (type === 'seer') {
+        card.className += 'action-modal-seer';
+      } else if (type === 'disonesta') {
+        card.className += 'action-modal-disonesta';
+      }
+
+      document.getElementById('action-alert-icon').textContent = icon;
+      document.getElementById('action-alert-title').textContent = title;
+      document.getElementById('action-alert-desc').textContent = desc;
+      const roleEl = document.getElementById('action-alert-role');
+      if (roleText) {
+        roleEl.textContent = roleText;
+        roleEl.classList.remove('hidden');
+      } else {
+        roleEl.classList.add('hidden');
+      }
+
+      actionAlertCallback = onClose || null;
+      document.getElementById('action-alert-modal').classList.remove('hidden');
+    }
+
+    function closeActionAlert() {
+      document.getElementById('action-alert-modal').classList.add('hidden');
+      if (actionAlertCallback) {
+        const cb = actionAlertCallback;
+        actionAlertCallback = null;
+        cb();
+      }
+    }
+
+    function selectWolfTarget(id) {
+      game.wolfTargetId = id;
+      const p = game.players.find(x => x.id === id);
+      if (!p) { nextNightStep(); return; }
+      showActionAlert({
+        type: 'wolf',
+        icon: '🩸',
+        title: `${p.name} è stato scelto dai Lupi!`,
+        desc: `I lupi hanno attaccato ${p.name} stanotte.`,
+        roleText: `Ruolo: ${p.icon} ${p.roleName}`,
+        onClose: nextNightStep
+      });
+    }
+
+    function selectProtectorTarget(id) {
+      game.protectedId = id;
+      const p = game.players.find(x => x.id === id);
+      if (!p) { nextNightStep(); return; }
+      showActionAlert({
+        type: 'protector',
+        icon: '🛡️',
+        title: `${p.name} è stato protetto!`,
+        desc: `Il Protettore ha difeso ${p.name} per questa notte.`,
+        roleText: `Ruolo: ${p.icon} ${p.roleName}`,
+        onClose: nextNightStep
+      });
+    }
+
+    function selectSeerTarget(id) {
+      game.seerChecked = id;
+      const p = game.players.find(x => x.id === id);
+      if (!p) { renderNightStage(); return; }
+      const isWolf = p.team === 'wolf';
+      showActionAlert({
+        type: 'seer',
+        icon: isWolf ? '🐺' : '👁️',
+        title: `${p.name} è ${isWolf ? 'UN LUPO!' : 'INNOCENTE!'}`,
+        desc: `Il Veggente ha scoperto l'identità di ${p.name}.`,
+        roleText: `Ruolo: ${p.icon} ${p.roleName}`,
+        onClose: nextNightStep
+      });
+    }
+
+    function selectDisonestaTarget(id) {
+      game.disonestaResurrectId = id;
+      const p = game.players.find(x => x.id === id);
+      if (!p) { nextNightStep(); return; }
+      showActionAlert({
+        type: 'disonesta',
+        icon: '🔮',
+        title: `${p.name} verrà resuscitato!`,
+        desc: `La Disonesta ha riportato in vita ${p.name}.`,
+        roleText: `Ruolo: ${p.icon} ${p.roleName}`,
+        onClose: nextNightStep
+      });
+    }
 
     function resolveNightAndWakeUp() {
       const summary = [];
@@ -756,9 +909,12 @@
             addLog(`Protettore ha salvato ${victim.name}.`);
           } else {
             victim.alive = false;
-            // Incrementa uccisioni dei lupi vivi
-            const wolf = game.players.find(p => p.team === 'wolf' && p.alive);
-            if (wolf) wolf.kills = (wolf.kills || 0) + 1;
+            // Incrementa uccisioni per TUTTI i lupi vivi
+            game.players.forEach(p => {
+              if (p.team === 'wolf' && p.alive) {
+                p.kills = (p.kills || 0) + 1;
+              }
+            });
             summary.push(`💀 Stanotte è morto <strong>${victim.name}</strong>.`);
             addLog(`I lupi hanno ucciso ${victim.name}.`);
           }
