@@ -154,6 +154,32 @@
       background: #6366f1;
       color: #ffffff;
     }
+  
+    /* Fire animation for Lynch / Rogo */
+    @keyframes burnCard {
+      0% { transform: scale(0.9) translateY(10px); opacity: 0; box-shadow: 0 0 0 rgba(249, 115, 22, 0); }
+      20% { transform: scale(1.03) translateY(0); opacity: 1; box-shadow: 0 0 35px rgba(249, 115, 22, 0.85), 0 0 60px rgba(220, 38, 38, 0.5); }
+      50% { box-shadow: 0 0 50px rgba(251, 146, 60, 0.95), 0 0 90px rgba(239, 68, 68, 0.7); }
+      100% { transform: scale(1); opacity: 1; box-shadow: 0 0 30px rgba(234, 88, 12, 0.75), 0 0 55px rgba(185, 28, 28, 0.45); }
+    }
+    @keyframes flickerFlame {
+      0%, 100% { transform: scale(1) rotate(-3deg); filter: brightness(1); }
+      25% { transform: scale(1.12) rotate(3deg); filter: brightness(1.2); }
+      50% { transform: scale(0.95) rotate(-2deg); filter: brightness(0.95); }
+      75% { transform: scale(1.08) rotate(2deg); filter: brightness(1.15); }
+    }
+    .burn-modal-card {
+      background: linear-gradient(180deg, #1c1917 0%, #450a0a 55%, #7c2d12 100%);
+      border: 2px solid #f97316;
+      animation: burnCard 0.65s ease-out forwards;
+      position: relative;
+      overflow: hidden;
+    }
+    .burn-flame-icon {
+      display: inline-block;
+      animation: flickerFlame 0.7s ease-in-out infinite;
+    }
+
   </style>
 </head>
 <body>
@@ -306,6 +332,25 @@
         </div>
       </section>
     </main>
+  </div>
+
+  <!-- MODAL ROGO (ANIMAZIONE FUOCO) -->
+  <div id="rogo-modal" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="burn-modal-card text-white rounded-3xl p-7 max-w-sm w-full text-center space-y-4">
+      <div class="text-6xl burn-flame-icon">🔥</div>
+      <div class="space-y-1">
+        <h3 id="rogo-player-name" class="text-2xl font-extrabold text-amber-300">Nome è stato mandato al rogo!</h3>
+        <p id="rogo-player-role" class="text-sm text-orange-100 font-semibold opacity-95">Ruolo: ...</p>
+      </div>
+      <div class="flex justify-center gap-2 text-2xl opacity-90 pt-1">
+        <span class="burn-flame-icon" style="animation-delay: 0.1s">🔥</span>
+        <span class="burn-flame-icon" style="animation-delay: 0.25s">🔥</span>
+        <span class="burn-flame-icon" style="animation-delay: 0.05s">🔥</span>
+      </div>
+      <button onclick="closeRogoModal()" class="w-full py-3 rounded-2xl bg-gradient-to-r from-orange-500 to-red-600 hover:from-orange-400 hover:to-red-500 text-white font-extrabold shadow-lg transition active:scale-95">
+        Chiudi
+      </button>
+    </div>
   </div>
 
   <!-- MODAL FINE PARTITA -->
@@ -744,6 +789,14 @@
       document.getElementById('night-summary-box').innerHTML = summary.join('<br/>');
       applyTheme();
       renderDayControls();
+
+      const winner = checkWinCondition();
+      if (winner) {
+        setTimeout(() => {
+          alert(winner === 'wolf' ? '🐺 I Lupi hanno superato i non lupi! La partita è vinta dai Lupi!' : '🎉 Tutti i Lupi sono stati eliminati! Hanno vinto i Contadini!');
+          declareWinner(winner);
+        }, 400);
+      }
     }
 
     function renderDayControls() {
@@ -793,13 +846,46 @@
       renderDayControls();
     }
 
+    let pendingWinTeam = null;
+
+    function checkWinCondition() {
+      const aliveWolves = game.players.filter(p => p.alive && p.team === 'wolf').length;
+      const aliveNonWolves = game.players.filter(p => p.alive && p.team !== 'wolf').length;
+
+      if (aliveWolves > aliveNonWolves && aliveWolves > 0) {
+        return 'wolf';
+      }
+      if (aliveWolves === 0) {
+        return 'village';
+      }
+      return null;
+    }
+
+    function showRogoModal(player) {
+      document.getElementById('rogo-player-name').textContent = `${player.name} è stato mandato al rogo!`;
+      document.getElementById('rogo-player-role').textContent = `Il suo ruolo era: ${player.icon} ${player.roleName}`;
+      document.getElementById('rogo-modal').classList.remove('hidden');
+    }
+
+    function closeRogoModal() {
+      document.getElementById('rogo-modal').classList.add('hidden');
+      if (pendingWinTeam) {
+        const winner = pendingWinTeam;
+        pendingWinTeam = null;
+        alert(winner === 'wolf' ? '🐺 I Lupi hanno superato i non lupi! La partita è vinta dai Lupi!' : '🎉 Tutti i Lupi sono stati eliminati! Hanno vinto i Contadini!');
+        declareWinner(winner);
+      }
+    }
+
     function lynchPlayer(id) {
       const p = game.players.find(x => x.id === id);
       if (!p) return;
-      if (!confirm(`Vuoi mandare al rogo ${p.name}?`)) return;
       p.alive = false;
       addLog(`Il villaggio ha mandato al rogo ${p.name} (${p.roleName}).`);
       renderDayControls();
+      const winner = checkWinCondition();
+      if (winner) pendingWinTeam = winner;
+      showRogoModal(p);
     }
 
     function startNextNight() {
