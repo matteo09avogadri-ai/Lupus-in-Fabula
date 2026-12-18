@@ -314,7 +314,7 @@
       <h3 class="text-xl font-extrabold text-center">🏆 Chi ha vinto?</h3>
       <p class="text-xs text-center text-slate-500">I punti vittoria verranno aggiunti automaticamente alla classifica.</p>
       <div class="space-y-2">
-        <button onclick="declareWinner('village')" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold">Hanno vinto i Villici</button>
+        <button onclick="declareWinner('village')" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold">Hanno vinto i Contadini</button>
         <button onclick="declareWinner('wolf')" class="w-full py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold">Hanno vinto i Lupi</button>
         <button onclick="closeEndGameModal()" class="w-full py-2.5 rounded-xl bg-slate-200 text-slate-700 font-semibold text-sm">Annulla</button>
       </div>
@@ -351,7 +351,7 @@
       { id: 'protettore', name: 'Protettore', icon: '🛡️', team: 'village', count: 1 },
       { id: 'veggente', name: 'Veggente', icon: '👁️', team: 'village', count: 1 },
       { id: 'disonesta', name: 'Disonesta', icon: '🔮', team: 'village', count: 1 },
-      { id: 'villico', name: 'Villico', icon: '🧑', team: 'village', count: 2 }
+      { id: 'villico', name: 'Contadino', icon: '🧑', team: 'village', count: 2 }
     ];
 
     let roles = JSON.parse(localStorage.getItem('lupus_roles')) || JSON.parse(JSON.stringify(DEFAULT_ROLES));
