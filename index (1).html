@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Lupus in Fabula - Narratore</title>
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Lupus" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      transition: background 0.8s ease, color 0.5s ease;
+      min-height: 100vh;
+      overflow-x: hidden;
+      padding-bottom: 92px;
+    }
+
+    /* Sfondo Giorno: azzurro con luce del sole dall'alto */
+    body.theme-day {
+      background: radial-gradient(circle at 50% -10%, #fef08a 0%, #bae6fd 30%, #38bdf8 75%, #0284c7 100%);
+      color: #0f172a;
+    }
+    body.theme-day::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background: repeating-conic-gradient(
+        from 0deg at 50% -10%,
+        rgba(255, 255, 255, 0.22) 0deg 8deg,
+        transparent 8deg 24deg
+      );
+      pointer-events: none;
+      z-index: 0;
+      animation: rotateRays 60s linear infinite;
+    }
+    @keyframes rotateRays {
+      from { transform: rotate(-6deg) scale(1.4); }
+      to { transform: rotate(6deg) scale(1.4); }
+    }
+
+    /* Sfondo Notte: nero con stelle luminose */
+    body.theme-night {
+      background: radial-gradient(circle at 50% 0%, #1e1b4b 0%, #090d16 55%, #000000 100%);
+      color: #f8fafc;
+    }
+    #stars-bg {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0;
+      transition: opacity 0.8s ease;
+      background-image:
+        radial-gradient(2px 2px at 12% 18%, #ffffff, transparent),
+        radial-gradient(1.5px 1.5px at 28% 42%, #e0f2fe, transparent),
+        radial-gradient(2px 2px at 44% 12%, #fef08a, transparent),
+        radial-gradient(1.5px 1.5px at 63% 31%, #ffffff, transparent),
+        radial-gradient(2.5px 2.5px at 78% 15%, #ffffff, transparent),
+        radial-gradient(1.5px 1.5px at 89% 44%, #bae6fd, transparent),
+        radial-gradient(2px 2px at 18% 72%, #ffffff, transparent),
+        radial-gradient(1.5px 1.5px at 36% 85%, #fef9c3, transparent),
+        radial-gradient(2px 2px at 58% 68%, #ffffff, transparent),
+        radial-gradient(1.5px 1.5px at 74% 79%, #e0f2fe, transparent),
+        radial-gradient(2px 2px at 92% 62%, #ffffff, transparent),
+        radial-gradient(1.5px 1.5px at 7% 50%, #ffffff, transparent),
+        radial-gradient(1px 1px at 52% 48%, #ffffff, transparent),
+        radial-gradient(2px 2px at 82% 88%, #fef08a, transparent);
+      animation: twinkle 4s ease-in-out infinite alternate;
+    }
+    body.theme-night #stars-bg { opacity: 1; }
+    @keyframes twinkle {
+      0% { opacity: 0.65; }
+      100% { opacity: 1; }
+    }
+
+    .content-layer { position: relative; z-index: 1; }
+
+    /* Glassmorphism Cards */
+    .card {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.6);
+      box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08);
+      border-radius: 1.25rem;
+    }
+    body.theme-night .card {
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      color: #f8fafc;
+      box-shadow: 0 12px 30px -5px rgba(0, 0, 0, 0.55);
+    }
+
+    /* Turn Animations */
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.92) translateY(14px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .animate-turn {
+      animation: popIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 32px);
+      max-width: 440px;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      border-radius: 9999px;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16);
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      padding: 8px 12px;
+      z-index: 50;
+    }
+    body.theme-night .bottom-nav {
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+    }
+    .nav-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      padding: 8px 20px;
+      border-radius: 9999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: #64748b;
+      transition: all 0.25s ease;
+      cursor: pointer;
+      border: none;
+      background: transparent;
+    }
+    body.theme-night .nav-btn { color: #94a3b8; }
+    .nav-btn.active {
+      background: #0f172a;
+      color: #ffffff;
+    }
+    body.theme-night .nav-btn.active {
+      background: #6366f1;
+      color: #ffffff;
+    }
+  </style>
+</head>
+<body>
+  <div id="stars-bg"></div>
+
+  <div class="content-layer max-w-2xl mx-auto px-4 pt-5 pb-8">
+    <!-- HEADER -->
+    <header class="flex items-center justify-between mb-5">
+      <div>
+        <h1 class="text-2xl font-extrabold tracking-tight flex items-center gap-2">
+          <span>🐺</span> Lupus in Fabula
+        </h1>
+        <p id="header-subtitle" class="text-sm opacity-75">Pannello del Narratore</p>
+      </div>
+      <div id="phase-badge" class="hidden px-3 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider shadow-sm">
+        Notte 1
+      </div>
+    </header>
+
+    <main>
+      <!-- ==================== TAB 1: GIOCATORI (SINISTRA) ==================== -->
+      <section id="tab-players" class="hidden space-y-4">
+        <div class="card p-4 flex items-center justify-between">
+          <div>
+            <h2 class="text-lg font-bold">Elenco Giocatori</h2>
+            <p class="text-xs opacity-70">Tocca un riquadro per cambiare stato manualmente</p>
+          </div>
+          <span id="players-alive-count" class="px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-xs font-bold">0 Vivi</span>
+        </div>
+        <div id="players-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="card p-6 text-center text-sm opacity-70 col-span-full">
+            Nessuna partita in corso. Configura i giocatori nella Home!
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: HOME / PARTITA (CENTRO) ==================== -->
+      <section id="tab-home" class="space-y-4">
+        <!-- SETUP VIEW (Visibile quando la partita non è iniziata) -->
+        <div id="setup-view" class="space-y-4">
+          <div class="card p-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <h2 class="text-lg font-bold">Configura Partita</h2>
+              <div class="flex gap-2">
+                <button onclick="applyPreset(6)" class="text-xs px-2.5 py-1 rounded-lg bg-slate-200/80 hover:bg-slate-300 font-semibold transition">6 Gioc.</button>
+                <button onclick="applyPreset(8)" class="text-xs px-2.5 py-1 rounded-lg bg-slate-200/80 hover:bg-slate-300 font-semibold transition">8 Gioc.</button>
+              </div>
+            </div>
+
+            <div class="space-y-2.5" id="roles-config-list"></div>
+
+            <!-- Aggiungi ruolo personalizzato -->
+            <div class="pt-3 border-t border-slate-200/80">
+              <p class="text-xs font-bold uppercase tracking-wider opacity-60 mb-2">Crea Ruolo Personalizzato</p>
+              <div class="flex flex-col sm:flex-row gap-2">
+                <input id="custom-role-name" type="text" placeholder="Nome (es. Medium)" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                <select id="custom-role-team" class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white text-slate-900">
+                  <option value="village">Villaggio</option>
+                  <option value="wolf">Lupi</option>
+                </select>
+                <button onclick="addCustomRole()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold transition">+ Aggiungi</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Assegnazione nomi -->
+          <div class="card p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="text-lg font-bold">Assegna i Nomi</h2>
+              <span id="total-players-badge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-800">0 Giocatori</span>
+            </div>
+            <div id="assignment-list" class="space-y-2.5"></div>
+
+            <button onclick="startGame()" class="w-full mt-4 py-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-base shadow-lg transition transform active:scale-95">
+              Avvia Partita 🌙
+            </button>
+          </div>
+        </div>
+
+        <!-- ACTIVE GAME VIEW (Visibile durante la partita) -->
+        <div id="game-view" class="hidden space-y-4">
+          <!-- FASE NOTTE -->
+          <div id="night-container" class="hidden space-y-4">
+            <div id="night-stage" class="card p-6 text-center space-y-4 animate-turn"></div>
+          </div>
+
+          <!-- FASE GIORNO -->
+          <div id="day-container" class="hidden space-y-4">
+            <div class="card p-5 space-y-3 animate-turn">
+              <div class="flex items-center justify-between">
+                <h2 class="text-xl font-extrabold flex items-center gap-2">☀️ È Giorno</h2>
+                <span id="day-number-label" class="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">Giorno 1</span>
+              </div>
+              <div id="night-summary-box" class="p-3.5 rounded-xl bg-sky-50 border border-sky-200 text-sm text-slate-800"></div>
+            </div>
+
+            <!-- Disonesta (Prenotazione diurna) -->
+            <div id="disonesta-day-card" class="hidden card p-5 space-y-3 animate-turn">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h3 class="font-bold text-base flex items-center gap-2">🔮 La Disonesta</h3>
+                  <p class="text-xs opacity-75">Decidi ora se chiamarla. Agirà stanotte per ultima.</p>
+                </div>
+                <span id="disonesta-uses-badge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-purple-100 text-purple-800">3/3 usi</span>
+              </div>
+              <button id="disonesta-book-btn" onclick="toggleDisonestaNightBooking()" class="w-full py-2.5 rounded-xl font-bold text-sm transition"></button>
+            </div>
+
+            <!-- Rogo del Villaggio -->
+            <div class="card p-5 space-y-3">
+              <h3 class="font-bold text-base">🔥 Rogo del Villaggio</h3>
+              <p class="text-xs opacity-75">Seleziona chi viene eliminato dal villaggio oggi (opzionale).</p>
+              <div id="lynch-grid" class="grid grid-cols-2 gap-2"></div>
+            </div>
+
+            <button onclick="startNextNight()" class="w-full py-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-base shadow-lg transition active:scale-95">
+              Passa alla Notte 🌙
+            </button>
+          </div>
+
+          <!-- REGISTRO EVENTI -->
+          <div class="card p-4 space-y-2">
+            <h3 class="text-xs font-bold uppercase tracking-wider opacity-60">Registro della Partita</h3>
+            <ul id="game-log-list" class="text-xs space-y-1.5 max-h-40 overflow-y-auto opacity-85"></ul>
+          </div>
+
+          <!-- CONTROLLI FINE PARTITA -->
+          <div class="flex gap-2">
+            <button onclick="endGameModal()" class="flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow transition">
+              🏆 Termina Partita
+            </button>
+            <button onclick="resetToSetup()" class="px-4 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold transition">
+              Nuova
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: CLASSIFICA (DESTRA) ==================== -->
+      <section id="tab-leaderboard" class="hidden space-y-4">
+        <div class="card p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-lg font-bold">Classifica Generale</h2>
+              <p class="text-xs opacity-70">Vittorie salvate su questo dispositivo</p>
+            </div>
+            <button onclick="clearLeaderboard()" class="text-xs px-3 py-1.5 rounded-lg bg-rose-100 text-rose-700 font-bold hover:bg-rose-200 transition">Azzera</button>
+          </div>
+          <div id="leaderboard-list" class="space-y-2"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL FINE PARTITA -->
+  <div id="endgame-modal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white text-slate-900 rounded-3xl p-6 max-w-sm w-full space-y-4 shadow-2xl">
+      <h3 class="text-xl font-extrabold text-center">🏆 Chi ha vinto?</h3>
+      <p class="text-xs text-center text-slate-500">I punti vittoria verranno aggiunti automaticamente alla classifica.</p>
+      <div class="space-y-2">
+        <button onclick="declareWinner('village')" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold">Hanno vinto i Villici</button>
+        <button onclick="declareWinner('wolf')" class="w-full py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold">Hanno vinto i Lupi</button>
+        <button onclick="closeEndGameModal()" class="w-full py-2.5 rounded-xl bg-slate-200 text-slate-700 font-semibold text-sm">Annulla</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOTTOM NAVIGATION BAR (3 ICONE: GIOCATORI | HOME | CLASSIFICA) -->
+  <nav class="bottom-nav">
+    <button id="nav-players" class="nav-btn" onclick="switchTab('players')">
+      <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+      </svg>
+      <span>Giocatori</span>
+    </button>
+
+    <button id="nav-home" class="nav-btn active" onclick="switchTab('home')">
+      <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+      </svg>
+      <span>Home</span>
+    </button>
+
+    <button id="nav-leaderboard" class="nav-btn" onclick="switchTab('leaderboard')">
+      <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+      </svg>
+      <span>Classifica</span>
+    </button>
+  </nav>
+
+  <script>
+    const DEFAULT_ROLES = [
+      { id: 'lupo', name: 'Lupo', icon: '🐺', team: 'wolf', count: 1 },
+      { id: 'protettore', name: 'Protettore', icon: '🛡️', team: 'village', count: 1 },
+      { id: 'veggente', name: 'Veggente', icon: '👁️', team: 'village', count: 1 },
+      { id: 'disonesta', name: 'Disonesta', icon: '🔮', team: 'village', count: 1 },
+      { id: 'villico', name: 'Villico', icon: '🧑', team: 'village', count: 2 }
+    ];
+
+    let roles = JSON.parse(localStorage.getItem('lupus_roles')) || JSON.parse(JSON.stringify(DEFAULT_ROLES));
+    let leaderboard = JSON.parse(localStorage.getItem('lupus_leaderboard')) || {};
+    let slotNames = [];
+
+    let game = {
+      active: false,
+      phase: 'setup', // 'night' | 'day'
+      dayNumber: 1,
+      players: [],
+      log: [],
+      // Night sequential state
+      nightStepIndex: 0,
+      nightQueue: [],
+      nightAwake: false,
+      wolfTargetId: null,
+      protectedId: null,
+      seerChecked: null,
+      disonestaResurrectId: null,
+      // Disonesta state
+      disonestaUsesLeft: 3,
+      disonestaBookedForNight: false,
+      lynchedToday: false
+    };
+
+    function saveRoles() { localStorage.setItem('lupus_roles', JSON.stringify(roles)); }
+    function saveLeaderboard() { localStorage.setItem('lupus_leaderboard', JSON.stringify(leaderboard)); }
+
+    function switchTab(tab) {
+      document.getElementById('tab-players').classList.toggle('hidden', tab !== 'players');
+      document.getElementById('tab-home').classList.toggle('hidden', tab !== 'home');
+      document.getElementById('tab-leaderboard').classList.toggle('hidden', tab !== 'leaderboard');
+
+      document.getElementById('nav-players').classList.toggle('active', tab === 'players');
+      document.getElementById('nav-home').classList.toggle('active', tab === 'home');
+      document.getElementById('nav-leaderboard').classList.toggle('active', tab === 'leaderboard');
+
+      if (tab === 'players') renderPlayersTab();
+      if (tab === 'leaderboard') renderLeaderboard();
+    }
+
+    function applyTheme() {
+      document.body.classList.remove('theme-day', 'theme-night');
+      const badge = document.getElementById('phase-badge');
+      if (!game.active) {
+        badge.classList.add('hidden');
+        return;
+      }
+      badge.classList.remove('hidden');
+      if (game.phase === 'day') {
+        document.body.classList.add('theme-day');
+        badge.textContent = `☀️ Giorno ${game.dayNumber}`;
+        badge.className = 'px-3 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider shadow-sm bg-amber-300 text-slate-900';
+      } else {
+        document.body.classList.add('theme-night');
+        badge.textContent = `🌙 Notte ${game.dayNumber}`;
+        badge.className = 'px-3 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider shadow-sm bg-indigo-500 text-white';
+      }
+    }
+
+    function renderRolesConfig() {
+      const container = document.getElementById('roles-config-list');
+      container.innerHTML = '';
+      roles.forEach((role, idx) => {
+        const div = document.createElement('div');
+        div.className = 'flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-200/80';
+        div.innerHTML = `
+          <div class="flex items-center gap-2.5">
+            <span class="text-xl">${role.icon}</span>
+            <div>
+              <div class="font-bold text-sm leading-tight">${role.name}</div>
+              <div class="text-[11px] opacity-60">${role.team === 'wolf' ? 'Fazione Lupi' : 'Fazione Villaggio'}</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="changeRoleCount(${idx}, -1)" class="w-8 h-8 rounded-lg bg-slate-200 hover:bg-slate-300 font-bold text-slate-800">-</button>
+            <span class="w-5 text-center font-bold text-sm">${role.count}</span>
+            <button onclick="changeRoleCount(${idx}, 1)" class="w-8 h-8 rounded-lg bg-slate-900 hover:bg-slate-700 text-white font-bold">+</button>
+          </div>
+        `;
+        container.appendChild(div);
+      });
+      renderAssignmentList();
+    }
+
+    function changeRoleCount(idx, delta) {
+      roles[idx].count = Math.max(0, roles[idx].count + delta);
+      saveRoles();
+      renderRolesConfig();
+    }
+
+    function addCustomRole() {
+      const nameInput = document.getElementById('custom-role-name');
+      const teamSelect = document.getElementById('custom-role-team');
+      const name = nameInput.value.trim();
+      if (!name) return;
+      roles.push({
+        id: 'custom_' + Date.now(),
+        name,
+        icon: teamSelect.value === 'wolf' ? '🐾' : '🎭',
+        team: teamSelect.value,
+        count: 1
+      });
+      nameInput.value = '';
+      saveRoles();
+      renderRolesConfig();
+    }
+
+    function applyPreset(total) {
+      roles = JSON.parse(JSON.stringify(DEFAULT_ROLES));
+      if (total === 6) {
+        roles.find(r => r.id === 'lupo').count = 1;
+        roles.find(r => r.id === 'villico').count = 2;
+      } else if (total === 8) {
+        roles.find(r => r.id === 'lupo').count = 2;
+        roles.find(r => r.id === 'villico').count = 3;
+      }
+      saveRoles();
+      renderRolesConfig();
+    }
+
+    function getExpandedRoleSlots() {
+      const slots = [];
+      roles.forEach(r => {
+        for (let i = 0; i < r.count; i++) slots.push(r);
+      });
+      return slots;
+    }
+
+    function renderAssignmentList() {
+      const slots = getExpandedRoleSlots();
+      document.getElementById('total-players-badge').textContent = `${slots.length} Giocatori`;
+      const container = document.getElementById('assignment-list');
+      container.innerHTML = '';
+      slots.forEach((role, i) => {
+        const val = slotNames[i] || '';
+        const div = document.createElement('div');
+        div.className = 'flex items-center gap-2';
+        div.innerHTML = `
+          <span class="w-28 text-xs font-bold flex items-center gap-1.5 shrink-0">${role.icon} ${role.name}</span>
+          <input type="text" placeholder="Nome giocatore" value="${val.replace(/"/g, '&quot;')}" oninput="slotNames[${i}] = this.value"
+            class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    function addLog(msg) {
+      game.log.unshift(`[${game.phase === 'night' ? 'N' : 'G'}${game.dayNumber}] ${msg}`);
+      const ul = document.getElementById('game-log-list');
+      if (!ul) return;
+      ul.innerHTML = game.log.map(item => `<li>• ${item}</li>`).join('');
+    }
+
+    function startGame() {
+      const slots = getExpandedRoleSlots();
+      if (slots.length < 3) {
+        alert('Inserisci almeno 3 giocatori per iniziare!');
+        return;
+      }
+      game.players = slots.map((role, i) => ({
+        id: 'p_' + i + '_' + Date.now(),
+        name: (slotNames[i] && slotNames[i].trim()) ? slotNames[i].trim() : `Giocatore ${i + 1}`,
+        roleId: role.id,
+        roleName: role.name,
+        icon: role.icon,
+        team: role.team,
+        alive: true,
+        kills: 0
+      }));
+      game.active = true;
+      game.dayNumber = 1;
+      game.log = [];
+      game.disonestaUsesLeft = 3;
+      game.disonestaBookedForNight = false;
+
+      document.getElementById('setup-view').classList.add('hidden');
+      document.getElementById('game-view').classList.remove('hidden');
+
+      addLog('Partita iniziata!');
+      startNightPhase();
+    }
+
+    function startNightPhase() {
+      game.phase = 'night';
+      game.wolfTargetId = null;
+      game.protectedId = null;
+      game.seerChecked = null;
+      game.disonestaResurrectId = null;
+      game.nightAwake = false;
+      game.nightStepIndex = 0;
+
+      // Ordine turni: Lupi -> Protettore -> Veggente -> Disonesta (solo se prenotata di giorno)
+      const queue = [];
+      if (game.players.some(p => p.team === 'wolf' && p.alive)) queue.push('lupo');
+      if (game.players.some(p => p.roleId === 'protettore' && p.alive)) queue.push('protettore');
+      if (game.players.some(p => p.roleId === 'veggente' && p.alive)) queue.push('veggente');
+      if (game.disonestaBookedForNight && game.players.some(p => p.roleId === 'disonesta' && p.alive) && game.disonestaUsesLeft > 0) {
+        queue.push('disonesta');
+      }
+      game.nightQueue = queue;
+
+      document.getElementById('day-container').classList.add('hidden');
+      document.getElementById('night-container').classList.remove('hidden');
+      applyTheme();
+      renderNightStage();
+    }
+
+    function renderNightStage() {
+      const stage = document.getElementById('night-stage');
+      stage.classList.remove('animate-turn');
+      void stage.offsetWidth;
+      stage.classList.add('animate-turn');
+
+      if (game.nightStepIndex >= game.nightQueue.length) {
+        stage.innerHTML = `
+          <div class="text-5xl">🌅</div>
+          <h2 class="text-2xl font-extrabold">La notte è finita</h2>
+          <p class="text-sm opacity-75">Tutti i ruoli hanno agito.</p>
+          <button onclick="resolveNightAndWakeUp()" class="w-full py-4 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-900 font-extrabold text-lg shadow-lg transition transform active:scale-95">
+            ☀️ Sveglia tutti
+          </button>
+        `;
+        return;
+      }
+
+      const roleId = game.nightQueue[game.nightStepIndex];
+
+      if (roleId === 'lupo') {
+        if (!game.nightAwake) {
+          stage.innerHTML = `
+            <div class="text-6xl animate-bounce">🐺</div>
+            <h2 class="text-2xl font-extrabold">Turno dei Lupi</h2>
+            <p class="text-sm opacity-75">Fai svegliare i lupi per scegliere la vittima.</p>
+            <button onclick="wakeCurrentRole()" class="w-full py-4 rounded-2xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-lg shadow-lg transition active:scale-95">
+              Svegliali
+            </button>
+          `;
+        } else {
+          const targets = game.players.filter(p => p.alive);
+          stage.innerHTML = `
+            <h3 class="text-lg font-extrabold">🐺 Chi vogliono uccidere i Lupi?</h3>
+            <div class="grid grid-cols-2 gap-2.5 text-left">
+              ${targets.map(p => `
+                <button onclick="selectWolfTarget('${p.id}')" class="p-3 rounded-xl bg-white/10 hover:bg-rose-500/40 border border-white/20 font-semibold text-sm transition">
+                  <div>${p.name}</div>
+                  <div class="text-[11px] opacity-65">${p.icon} ${p.roleName}</div>
+                </button>
+              `).join('')}
+            </div>
+          `;
+        }
+      } else if (roleId === 'protettore') {
+        if (!game.nightAwake) {
+          stage.innerHTML = `
+            <div class="text-6xl">🛡️</div>
+            <h2 class="text-2xl font-extrabold">Turno del Protettore</h2>
+            <p class="text-sm opacity-75">Fai svegliare il Protettore per difendere qualcuno.</p>
+            <button onclick="wakeCurrentRole()" class="w-full py-4 rounded-2xl bg-sky-500 hover:bg-sky-400 text-white font-bold text-lg shadow-lg transition active:scale-95">
+              Sveglialo
+            </button>
+          `;
+        } else {
+          const targets = game.players.filter(p => p.alive);
+          stage.innerHTML = `
+            <h3 class="text-lg font-extrabold">🛡️ Chi vuoi proteggere stanotte?</h3>
+            <div class="grid grid-cols-2 gap-2.5 text-left">
+              ${targets.map(p => `
+                <button onclick="selectProtectorTarget('${p.id}')" class="p-3 rounded-xl bg-white/10 hover:bg-sky-500/40 border border-white/20 font-semibold text-sm transition">
+                  <div>${p.name}</div>
+                  <div class="text-[11px] opacity-65">${p.icon} ${p.roleName}</div>
+                </button>
+              `).join('')}
+            </div>
+          `;
+        }
+      } else if (roleId === 'veggente') {
+        if (!game.nightAwake) {
+          stage.innerHTML = `
+            <div class="text-6xl">👁️</div>
+            <h2 class="text-2xl font-extrabold">Turno del Veggente</h2>
+            <p class="text-sm opacity-75">Fai svegliare il Veggente per scoprire un ruolo.</p>
+            <button onclick="wakeCurrentRole()" class="w-full py-4 rounded-2xl bg-indigo-500 hover:bg-indigo-400 text-white font-bold text-lg shadow-lg transition active:scale-95">
+              Sveglialo
+            </button>
+          `;
+        } else if (!game.seerChecked) {
+          const targets = game.players.filter(p => p.alive && p.roleId !== 'veggente');
+          stage.innerHTML = `
+            <h3 class="text-lg font-extrabold">👁️ Chi vuole rivelare il Veggente?</h3>
+            <div class="grid grid-cols-2 gap-2.5 text-left">
+              ${targets.map(p => `
+                <button onclick="selectSeerTarget('${p.id}')" class="p-3 rounded-xl bg-white/10 hover:bg-indigo-500/40 border border-white/20 font-semibold text-sm transition">
+                  <div>${p.name}</div>
+                </button>
+              `).join('')}
+            </div>
+          `;
+        } else {
+          const p = game.players.find(x => x.id === game.seerChecked);
+          const isWolf = p.team === 'wolf';
+          stage.innerHTML = `
+            <div class="text-5xl">${isWolf ? '🐺' : '✨'}</div>
+            <h3 class="text-xl font-extrabold">${p.name} è ${isWolf ? 'UN LUPO!' : 'INNOCENTE'}</h3>
+            <p class="text-xs opacity-75">Ruolo reale: ${p.icon} ${p.roleName}</p>
+            <button onclick="nextNightStep()" class="w-full py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-base transition">
+              Continua →
+            </button>
+          `;
+        }
+      } else if (roleId === 'disonesta') {
+        if (!game.nightAwake) {
+          stage.innerHTML = `
+            <div class="text-6xl">🔮</div>
+            <h2 class="text-2xl font-extrabold">Turno della Disonesta</h2>
+            <p class="text-sm opacity-75">È stata chiamata di giorno! (${game.disonestaUsesLeft}/3 usi rimasti)</p>
+            <button onclick="wakeCurrentRole()" class="w-full py-4 rounded-2xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-lg shadow-lg transition active:scale-95">
+              Svegliala
+            </button>
+          `;
+        } else {
+          const dead = game.players.filter(p => !p.alive);
+          stage.innerHTML = `
+            <h3 class="text-lg font-extrabold">🔮 Chi vuoi resuscitare?</h3>
+            <div class="grid grid-cols-2 gap-2.5 text-left">
+              ${dead.map(p => `
+                <button onclick="selectDisonestaTarget('${p.id}')" class="p-3 rounded-xl bg-white/10 hover:bg-purple-500/40 border border-white/20 font-semibold text-sm transition">
+                  <div>${p.name}</div>
+                  <div class="text-[11px] opacity-65">${p.icon} ${p.roleName}</div>
+                </button>
+              `).join('')}
+            </div>
+            <button onclick="nextNightStep()" class="w-full py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold">Salta resurrezione</button>
+          `;
+        }
+      }
+    }
+
+    function wakeCurrentRole() { game.nightAwake = true; renderNightStage(); }
+    function nextNightStep() { game.nightStepIndex++; game.nightAwake = false; renderNightStage(); }
+
+    function selectWolfTarget(id) { game.wolfTargetId = id; nextNightStep(); }
+    function selectProtectorTarget(id) { game.protectedId = id; nextNightStep(); }
+    function selectSeerTarget(id) { game.seerChecked = id; renderNightStage(); }
+    function selectDisonestaTarget(id) { game.disonestaResurrectId = id; nextNightStep(); }
+
+    function resolveNightAndWakeUp() {
+      const summary = [];
+
+      // Risolvi attacco lupi
+      if (game.wolfTargetId) {
+        const victim = game.players.find(p => p.id === game.wolfTargetId);
+        if (victim) {
+          if (game.protectedId === game.wolfTargetId) {
+            summary.push(`🛡️ <strong>${victim.name}</strong> è stato attaccato dai lupi ma il Protettore lo ha salvato!`);
+            addLog(`Protettore ha salvato ${victim.name}.`);
+          } else {
+            victim.alive = false;
+            // Incrementa uccisioni dei lupi vivi
+            const wolf = game.players.find(p => p.team === 'wolf' && p.alive);
+            if (wolf) wolf.kills = (wolf.kills || 0) + 1;
+            summary.push(`💀 Stanotte è morto <strong>${victim.name}</strong>.`);
+            addLog(`I lupi hanno ucciso ${victim.name}.`);
+          }
+        }
+      }
+
+      // Risolvi resurrezione disonesta
+      if (game.disonestaResurrectId) {
+        const revived = game.players.find(p => p.id === game.disonestaResurrectId);
+        if (revived && !revived.alive) {
+          revived.alive = true;
+          game.disonestaUsesLeft = Math.max(0, game.disonestaUsesLeft - 1);
+          summary.push(`🔮 La Disonesta ha resuscitato <strong>${revived.name}</strong>!`);
+          addLog(`La Disonesta ha resuscitato ${revived.name} (${game.disonestaUsesLeft} usi rimasti).`);
+        }
+      }
+      game.disonestaBookedForNight = false;
+
+      if (summary.length === 0) {
+        summary.push('✨ Una notte tranquilla. Nessuno è morto.');
+      }
+
+      game.phase = 'day';
+      game.lynchedToday = false;
+      document.getElementById('night-container').classList.add('hidden');
+      document.getElementById('day-container').classList.remove('hidden');
+      document.getElementById('day-number-label').textContent = `Giorno ${game.dayNumber}`;
+      document.getElementById('night-summary-box').innerHTML = summary.join('<br/>');
+      applyTheme();
+      renderDayControls();
+    }
+
+    function renderDayControls() {
+      // Disonesta booking card
+      const disCard = document.getElementById('disonesta-day-card');
+      const hasDisonesta = game.players.some(p => p.roleId === 'disonesta' && p.alive);
+      const hasDead = game.players.some(p => !p.alive);
+
+      if (hasDisonesta) {
+        disCard.classList.remove('hidden');
+        document.getElementById('disonesta-uses-badge').textContent = `${game.disonestaUsesLeft}/3 usi`;
+        const btn = document.getElementById('disonesta-book-btn');
+        if (game.disonestaUsesLeft <= 0) {
+          btn.disabled = true;
+          btn.textContent = 'Usi terminati';
+          btn.className = 'w-full py-2.5 rounded-xl font-bold text-sm bg-slate-200 text-slate-500 cursor-not-allowed';
+        } else if (!hasDead) {
+          btn.disabled = true;
+          btn.textContent = 'Nessun morto da resuscitare';
+          btn.className = 'w-full py-2.5 rounded-xl font-bold text-sm bg-slate-200 text-slate-500 cursor-not-allowed';
+        } else if (game.disonestaBookedForNight) {
+          btn.disabled = false;
+          btn.textContent = '✅ Disonesta chiamata per stanotte (Tocca per annullare)';
+          btn.className = 'w-full py-2.5 rounded-xl font-bold text-sm bg-purple-600 text-white shadow';
+        } else {
+          btn.disabled = false;
+          btn.textContent = '📞 Chiama la Disonesta per stanotte';
+          btn.className = 'w-full py-2.5 rounded-xl font-bold text-sm bg-purple-100 text-purple-800 hover:bg-purple-200';
+        }
+      } else {
+        disCard.classList.add('hidden');
+      }
+
+      // Lynch grid
+      const lynchGrid = document.getElementById('lynch-grid');
+      const alive = game.players.filter(p => p.alive);
+      lynchGrid.innerHTML = alive.map(p => `
+        <button onclick="lynchPlayer('${p.id}')" class="p-2.5 rounded-xl bg-white/80 hover:bg-rose-100 border border-slate-200 text-left text-xs font-bold transition">
+          <div>${p.name}</div>
+          <div class="opacity-60 font-normal">${p.icon} ${p.roleName}</div>
+        </button>
+      `).join('');
+    }
+
+    function toggleDisonestaNightBooking() {
+      game.disonestaBookedForNight = !game.disonestaBookedForNight;
+      renderDayControls();
+    }
+
+    function lynchPlayer(id) {
+      const p = game.players.find(x => x.id === id);
+      if (!p) return;
+      if (!confirm(`Vuoi mandare al rogo ${p.name}?`)) return;
+      p.alive = false;
+      addLog(`Il villaggio ha mandato al rogo ${p.name} (${p.roleName}).`);
+      renderDayControls();
+    }
+
+    function startNextNight() {
+      game.dayNumber++;
+      startNightPhase();
+    }
+
+    function renderPlayersTab() {
+      const grid = document.getElementById('players-grid');
+      if (!game.players.length) {
+        grid.innerHTML = `<div class="card p-6 text-center text-sm opacity-70 col-span-full">Nessuna partita in corso. Configura i giocatori nella Home!</div>`;
+        document.getElementById('players-alive-count').textContent = '0 Vivi';
+        return;
+      }
+      const aliveCount = game.players.filter(p => p.alive).length;
+      document.getElementById('players-alive-count').textContent = `${aliveCount} Vivi / ${game.players.length} Tot.`;
+
+      grid.innerHTML = game.players.map(p => `
+        <div onclick="togglePlayerAlive('${p.id}')" class="card p-4 cursor-pointer transition transform active:scale-95 ${!p.alive ? 'opacity-55 grayscale' : ''}">
+          <div class="flex items-start justify-between mb-2">
+            <span class="text-2xl">${p.icon}</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${p.alive ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
+              ${p.alive ? 'Vivo' : 'Morto'}
+            </span>
+          </div>
+          <div class="font-extrabold text-base">${p.name}</div>
+          <div class="text-xs opacity-75">${p.roleName}</div>
+          ${p.team === 'wolf' ? `<div class="mt-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-rose-500/15 text-rose-600 text-[11px] font-bold">🗡️ ${p.kills || 0} uccisioni</div>` : ''}
+        </div>
+      `).join('');
+    }
+
+    function togglePlayerAlive(id) {
+      const p = game.players.find(x => x.id === id);
+      if (!p) return;
+      p.alive = !p.alive;
+      addLog(`Stato di ${p.name} cambiato in ${p.alive ? 'Vivo' : 'Morto'}.`);
+      renderPlayersTab();
+      if (game.phase === 'day') renderDayControls();
+    }
+
+    function endGameModal() { document.getElementById('endgame-modal').classList.remove('hidden'); }
+    function closeEndGameModal() { document.getElementById('endgame-modal').classList.add('hidden'); }
+
+    function declareWinner(team) {
+      game.players.forEach(p => {
+        if (!leaderboard[p.name]) leaderboard[p.name] = 0;
+        if (p.team === team) leaderboard[p.name] += 1;
+      });
+      saveLeaderboard();
+      closeEndGameModal();
+      resetToSetup();
+      switchTab('leaderboard');
+    }
+
+    function resetToSetup() {
+      game.active = false;
+      game.phase = 'setup';
+      document.getElementById('setup-view').classList.remove('hidden');
+      document.getElementById('game-view').classList.add('hidden');
+      applyTheme();
+      switchTab('home');
+    }
+
+    function renderLeaderboard() {
+      const container = document.getElementById('leaderboard-list');
+      const entries = Object.entries(leaderboard).sort((a, b) => b[1] - a[1]);
+      if (!entries.length) {
+        container.innerHTML = `<div class="text-center text-sm opacity-60 py-6">Ancora nessuna partita completata.</div>`;
+        return;
+      }
+      container.innerHTML = entries.map(([name, wins], idx) => {
+        const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}.`;
+        return `
+          <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200/80 text-slate-900">
+            <div class="flex items-center gap-3 font-bold text-sm">
+              <span class="w-6 text-center text-base">${medal}</span>
+              <span>${name}</span>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-800 text-xs font-extrabold">${wins} ${wins === 1 ? 'vittoria' : 'vittorie'}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function clearLeaderboard() {
+      if (!confirm('Vuoi azzerare tutta la classifica?')) return;
+      leaderboard = {};
+      saveLeaderboard();
+      renderLeaderboard();
+    }
+
+    // Init
+    renderRolesConfig();
+    renderLeaderboard();
+  </script>
+</body>
+</html>
